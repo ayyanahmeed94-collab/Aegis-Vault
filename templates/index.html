@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aegis Vault secure prompt workspace">
+  <title>Aegis Vault · Workspace</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Aegis Vault home">
+    <span class="brand-mark">A</span>
+    <span>Aegis <strong>Vault</strong></span>
+  </a>
+  <div class="topbar-right">
+    <span class="secure-label"><span class="status-dot"></span> Outbound filter active</span>
+    {% if demo_mode %}<span class="mode-chip">Demo responses</span>{% endif %}
+    <nav class="utility-nav" aria-label="Account navigation">
+      <a href="{{ url_for('history') }}">My History</a>
+      {% if rules.dashboard %}<a href="#audit-log">Audit Log</a>{% endif %}
+      <a href="{{ url_for('profile') }}">{{ display_name }}</a>
+      {% if role == 'admin' %}<a href="{{ url_for('admin') }}">Administration</a>{% endif %}
+    </nav>
+    <span class="user-chip">{{ role | replace('_', ' ') }}</span>
+    <form method="post" action="/logout" class="bare">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="button button-quiet">Sign out</button>
+    </form>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">SECURE WORKSPACE</p>
+      <h1>Good to have you here.</h1>
+      <p class="muted">Review sanitized prompts, reduce sensitive-data exposure, and verify responses.</p>
+    </div>
+    {% if rules.dashboard %}
+    <div class="integrity-pill {{ 'integrity-broken' if broken else '' }}">
+      <span class="status-dot"></span>
+      {{ 'Review needed' if broken else 'Audit chain verified' }}
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="content-grid">
+    <div class="primary-column">
+      {% if not rules.read_only %}
+      <section class="panel compose-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PROMPT WORKSPACE</p>
+            <h2>Send a prompt</h2>
+            <p class="muted">Recognized values are masked locally. Mark anything else with <code>[[sensitive:...]]</code>.</p>
+          </div>
+          <span class="icon-badge" aria-hidden="true">↗</span>
+        </div>
+        <form method="post" class="compose-form">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label class="sr-only" for="prompt">Your prompt</label>
+          <textarea id="prompt" name="prompt" rows="5" maxlength="4000" placeholder="What would you like help with?">{{ prompt_value }}</textarea>
+          {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+          <div class="form-footer">
+            <span class="field-note">Up to 4,000 characters <span id="prompt-count" aria-live="polite"></span></span>
+            <div class="button-row">
+              {% if role == 'security_officer' %}
+              <button name="action" value="simulate" class="button button-outline" formnovalidate>Run simulation</button>
+              {% endif %}
+              <button name="action" value="review" class="button button-primary">Review before sending <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </form>
+      </section>
+      {% else %}
+      <section class="panel readonly-panel">
+        <span class="icon-badge" aria-hidden="true">◉</span>
+        <div><h2>Read-only access</h2><p class="muted">Your role can review and verify responses, but cannot submit prompts.</p></div>
+      </section>
+      {% endif %}
+
+      {% if review %}
+      <section class="panel review-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PRE-SEND CHECK</p>
+            <h2>Review the exact prompt</h2>
+            <p class="muted">Nothing has been sent to the model yet. Check for private details the filter may not recognize.</p>
+          </div>
+          <span class="icon-badge" aria-hidden="true">✓</span>
+        </div>
+        {% if review.redaction_count %}
+        <p class="redaction-notice">{{ review.redaction_count }} sensitive value(s) were masked in this review.</p>
+        {% else %}
+        <p class="redaction-notice">No known sensitive patterns were found. Review the text carefully before continuing.</p>
+        {% endif %}
+        <p class="score-chip">Prompt risk score <strong>{{ review.score }}</strong></p>
+        <form method="post" class="review-form">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="reviewed_at" value="{{ review.reviewed_at }}">
+          <input type="hidden" name="redaction_count" value="{{ review.redaction_count }}">
+          <input type="hidden" name="review_nonce" value="{{ review.nonce }}">
+          <input type="hidden" name="review_token" value="{{ review.token }}">
+          <label for="review-prompt">Prompt that will be sent</label>
+          <textarea id="review-prompt" name="prompt" rows="5" maxlength="4000">{{ review.prompt }}</textarea>
+          <div class="review-actions">
+            <button name="action" value="review" class="button button-outline">Recheck changes</button>
+            <button name="action" value="send" class="button button-primary">Confirm and send</button>
+            <a class="button button-quiet" href="{{ url_for('index') }}">Cancel</a>
+          </div>
+        </form>
+      </section>
+      {% endif %}
+
+      {% for r in results %}
+      <section class="panel result-panel">
+        <div class="result-heading">
+          <div>
+            <p class="eyebrow">REQUEST RESULT</p>
+            <h2 class="{{ 'bad' if r.blocked or r.status == 'error' else 'good' }}">{{ r.status | capitalize }}</h2>
+          </div>
+          <span class="score-chip {{ 'score-high' if r.score >= 60 else '' }}">Threat score <strong>{{ r.score }}</strong></span>
+        </div>
+        {% if r.reasons %}<p class="result-reasons">{{ r.reasons | join(' · ') }}</p>{% endif %}
+        <div class="diff diff-single">
+          <div><h3>Sanitized model input</h3><pre>{{ 'Nothing was sent' if r.blocked else r.sanitized }}</pre></div>
+        </div>
+        <p class="redaction-notice">
+          {% if r.redaction_count %}
+          {{ r.redaction_count }} sensitive value(s) were replaced before the model request; originals are not sent or stored in new audit entries.
+          {% else %}
+          No sensitive patterns were recognized. Review the model input carefully; this best-effort filter cannot identify every personal or confidential detail.
+          {% endif %}
+        </p>
+        {% if r.answer %}
+        <div class="response-block">
+          <div class="response-tools"><h3>Response</h3><button type="button" class="copy-button" data-copy-target=".response-text">Copy response</button></div>
+          <pre class="response-text">{{ r.answer }}</pre>
+        </div>
+        <p class="signature-details">SHA-256 <span>{{ r.sha256 }}</span><br>HMAC <span class="signature-value">{{ r.signature }}</span>
+          <button type="button" class="copy-button" data-copy-target=".signature-value">Copy signature</button>
+        </p>
+        {% endif %}
+      </section>
+      {% endfor %}
+
+      {% if quarantine %}
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">SAFETY REVIEW</p><h2>Quarantined prompts</h2></div></div>
+        <ul class="quarantine-list">{% for e in quarantine %}<li><span class="user-chip">{{ e.role }}</span><span>{{ e.prompt }}</span></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+
+      {% if rules.dashboard %}
+      <section class="panel audit-panel" id="audit-log">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ACTIVITY</p><h2>Audit log</h2><p class="muted">Recent activity recorded in this workspace.</p></div>
+          <span class="count-chip">{{ logs | length }} entries</span>
+        </div>
+        {% if logs %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Role</th><th>Status</th><th>Prompt</th><th>Entry hash</th></tr></thead>
+          <tbody>{% for e in logs %}<tr>
+            <td class="table-id">#{{ e.id }}</td><td>{{ e.role | replace('_', ' ') }}</td>
+            <td><span class="table-status {{ 'status-blocked' if e.status == 'blocked' else '' }}">{{ e.status }}</span></td>
+            <td class="prompt-cell">{{ e.prompt }}</td><td class="hash-cell">{{ e.entry_hash[:16] }}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}
+        <div class="empty-state"><span aria-hidden="true">◷</span><p>No activity recorded yet.</p></div>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="side-column">
+      <section class="panel verify-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">AUTHENTICITY</p><h2>Verify a response</h2></div>
+          <span class="icon-badge" aria-hidden="true">✓</span>
+        </div>
+        <p class="muted">Check that a response has not been changed since it was signed.</p>
+        <form method="post" class="verify-form">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label for="response-text">Response text</label>
+          <textarea id="response-text" name="text" rows="4" placeholder="Paste the response here"></textarea>
+          <label for="response-signature">HMAC signature</label>
+          <textarea id="response-signature" name="signature" rows="3" class="signature-input" placeholder="Paste the signature"></textarea>
+          <button name="action" value="verify" class="button button-outline button-full">Verify signature</button>
+          {% if verified is not none %}
+          <p class="verification-result {{ 'good' if verified else 'bad' }}">
+            <span aria-hidden="true">{{ '✓' if verified else '!' }}</span>
+            {{ 'Signature matches' if verified else 'Signature does not match' }}
+          </p>
+          {% endif %}
+        </form>
+      </section>
+      <section class="note-card">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <div><h3>Outbound privacy filter</h3><p>Recognized secrets and values you mark are replaced before the model call. Detection is best-effort, so review the sanitized input before relying on it.</p></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Private by design</span></footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

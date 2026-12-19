@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manage your Aegis Vault account">
+  <title>Your profile · Aegis Vault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="Aegis Vault home">
+    <span class="brand-mark">A</span><span>Aegis <strong>Vault</strong></span>
+  </a>
+  <nav class="utility-nav" aria-label="Account navigation">
+    <a class="nav-current" href="{{ url_for('profile') }}">Profile</a>
+    <a href="{{ url_for('history') }}">My History</a>
+    {% if show_audit %}<a href="{{ url_for('index', _anchor='audit-log') }}">Audit Log</a>{% endif %}
+    {% if user.role == 'admin' %}<a href="{{ url_for('admin') }}">Administration</a>{% endif %}
+    <a href="{{ url_for('index') }}">Workspace</a>
+    <form method="post" action="{{ url_for('logout') }}" class="bare">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="button button-quiet">Sign out</button>
+    </form>
+  </nav>
+</header>
+<main class="settings-page">
+  <section class="page-heading">
+    <div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>Your profile</h1><p class="muted">Manage your sign-in details and how your name appears.</p></div>
+    <span class="user-chip">{{ user.role | replace('_', ' ') }}</span>
+  </section>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
+  {% endfor %}
+  {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+  <div class="settings-grid">
+    <section class="panel settings-card">
+      <p class="eyebrow">WORKSPACE PROFILE</p>
+      <h2>Profile details</h2>
+      <p class="muted">Your display name is shown in the workspace. It does not change your permissions.</p>
+      <form method="post" class="settings-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_profile">
+        <label for="username">Username</label>
+        <input id="username" name="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_.-]{2,39}" value="{{ values.username }}" autocomplete="username" required>
+        <label for="display-name">Display name</label>
+        <input id="display-name" name="display_name" maxlength="80" value="{{ values.display_name }}" autocomplete="name">
+        <button class="button button-primary">Save profile</button>
+      </form>
+    </section>
+    <section class="panel settings-card">
+      <p class="eyebrow">SIGN-IN SECURITY</p>
+      <h2>Change password</h2>
+      <p class="muted">Use at least 12 characters. Your current password is required.</p>
+      <form method="post" class="settings-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_password">
+        <label for="current-password">Current password</label>
+        <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+        <label for="new-password">New password</label>
+        <input id="new-password" name="new_password" type="password" minlength="12" autocomplete="new-password" required>
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" name="confirm_password" type="password" minlength="12" autocomplete="new-password" required>
+        <button class="button button-outline">Update password</button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Private by design</span></footer>
+</body>
+</html>

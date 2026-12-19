@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Review your Aegis Vault prompt history">
+  <title>My History · Aegis Vault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="Aegis Vault home">
+    <span class="brand-mark">A</span><span>Aegis <strong>Vault</strong></span>
+  </a>
+  <nav class="utility-nav" aria-label="Account navigation">
+    <a href="{{ url_for('index') }}">Workspace</a>
+    <a class="nav-current" href="{{ url_for('history') }}">My History</a>
+    {% if show_audit %}
+    <a href="{{ url_for('index', _anchor='audit-log') }}">Audit Log</a>
+    {% endif %}
+    <a href="{{ url_for('profile') }}">Profile</a>
+    {% if user.role == 'admin' %}<a href="{{ url_for('admin') }}">Administration</a>{% endif %}
+    <form method="post" action="{{ url_for('logout') }}" class="bare">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="button button-quiet">Sign out</button>
+    </form>
+  </nav>
+</header>
+<main class="settings-page">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">PRIVATE ACTIVITY</p>
+      <h1>My prompt history</h1>
+      <p class="muted">Only prompts submitted from your account are shown here. Stored prompt text is sanitized.</p>
+    </div>
+    <span class="user-chip">{{ user.role | replace('_', ' ') }}</span>
+  </section>
+
+  {% if entries %}
+    {% for entry in entries %}
+    <article class="panel history-entry">
+      <div class="history-heading">
+        <div>
+          <p class="eyebrow">PROMPT #{{ entry.id }}</p>
+          <p class="muted">{{ entry.created }}</p>
+        </div>
+        <span class="table-status {{ 'status-blocked' if entry.status == 'blocked' else '' }}">{{ entry.status }}</span>
+      </div>
+      <h2>Sanitized prompt</h2>
+      <pre>{{ entry.prompt }}</pre>
+      {% if entry.response %}
+      <div class="history-response">
+        <h2>Response</h2>
+        <pre>{{ entry.response }}</pre>
+      </div>
+      {% elif entry.status == 'blocked' %}
+      <p class="muted">This prompt was blocked; nothing was sent to the model.</p>
+      {% elif entry.status == 'error' %}
+      <p class="muted">The model request failed; no response was saved.</p>
+      {% endif %}
+      <p class="history-hash">Audit entry hash: <code>{{ entry.entry_hash }}</code></p>
+    </article>
+    {% endfor %}
+
+    {% if pages > 1 %}
+    <nav class="history-pagination" aria-label="Prompt history pages">
+      {% if page > 1 %}<a class="button button-outline" href="{{ url_for('history', page=page - 1) }}">Previous</a>{% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a class="button button-outline" href="{{ url_for('history', page=page + 1) }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  {% else %}
+  <section class="panel empty-state">
+    <span aria-hidden="true">◷</span>
+    <h2>No prompts yet</h2>
+    <p>Prompts you submit from this account will appear here.</p>
+    <a class="button button-primary" href="{{ url_for('index') }}">Go to workspace</a>
+  </section>
+  {% endif %}
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Your history is private to your account</span></footer>
+</body>
+</html>

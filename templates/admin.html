@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manage Aegis Vault users">
+  <title>Administration · Aegis Vault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="Aegis Vault home">
+    <span class="brand-mark">A</span><span>Aegis <strong>Vault</strong></span>
+  </a>
+  <nav class="utility-nav" aria-label="Account navigation">
+    <a href="{{ url_for('profile') }}">Profile</a>
+    <a href="{{ url_for('history') }}">My History</a>
+    <a href="{{ url_for('index', _anchor='audit-log') }}">Audit Log</a>
+    <a class="nav-current" href="{{ url_for('admin') }}">Administration</a>
+    <a href="{{ url_for('index') }}">Workspace</a>
+    <form method="post" action="{{ url_for('logout') }}" class="bare">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="button button-quiet">Sign out</button>
+    </form>
+  </nav>
+</header>
+<main class="settings-page admin-page">
+  <section class="page-heading">
+    <div><p class="eyebrow">ADMINISTRATION</p><h1>User management</h1><p class="muted">Review accounts and adjust access. Changes take effect immediately.</p></div>
+    <span class="count-chip">{{ users | length }} accounts</span>
+  </section>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
+  {% endfor %}
+  {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+  <section class="panel admin-panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">ACCESS CONTROL</p><h2>Accounts</h2><p class="muted">Public sign-ups receive the intern role and can submit prompts; auditors remain read-only.</p></div>
+    </div>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Update access</th><th>Reset password</th></tr></thead>
+        <tbody>
+        {% for account in users %}
+        <tr>
+          <td><strong>{{ account.display_name or account.username }}</strong><br><span class="account-username">{{ account.username }}</span></td>
+          <td>{{ account.role | replace('_', ' ') }}</td>
+          <td><span class="table-status {{ 'status-disabled' if not account.is_active else '' }}">{{ 'Active' if account.is_active else 'Disabled' }}</span></td>
+          <td>
+            <form method="post" class="admin-inline-form">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="user_id" value="{{ account.id }}">
+              <select name="role" aria-label="Role for {{ account.username }}">
+                {% for role in roles %}<option value="{{ role }}" {{ 'selected' if role == account.role else '' }}>{{ role | replace('_', ' ') | title }}</option>{% endfor %}
+              </select>
+              <button name="action" value="change_role" class="button button-outline button-small">Save</button>
+            </form>
+            {% if account.id != current_user_id %}
+            <form method="post" class="admin-status-form">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="user_id" value="{{ account.id }}">
+              <button name="action" value="{{ 'disable_account' if account.is_active else 'enable_account' }}" class="text-button">
+                {{ 'Disable account' if account.is_active else 'Enable account' }}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" class="admin-password-form">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="user_id" value="{{ account.id }}">
+              <input type="password" name="new_password" minlength="12" autocomplete="new-password" placeholder="12+ characters" aria-label="New password for {{ account.username }}" required>
+              <input type="password" name="confirm_password" minlength="12" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm new password for {{ account.username }}" required>
+              <button name="action" value="reset_password" class="button button-outline button-small">Reset</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="admin-note">At least one active administrator must remain. You cannot disable your own account or remove your own administrator access.</p>
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Private by design</span></footer>
+</body>
+</html>

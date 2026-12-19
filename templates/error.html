@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aegis Vault request status">
+  <title>{{ code }} · Aegis Vault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="Aegis Vault home">
+    <span class="brand-mark">A</span><span>Aegis <strong>Vault</strong></span>
+  </a>
+</header>
+<main class="error-layout">
+  <p class="error-code">ERROR {{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="button button-primary" href="{{ url_for('index') }}">Return to workspace</a>
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Private by design</span></footer>
+</body>
+</html>

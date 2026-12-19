@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create an Aegis Vault account">
+  <title>Create account · Aegis Vault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+<header class="topbar login-topbar">
+  <a class="brand" href="{{ url_for('login') }}" aria-label="Aegis Vault">
+    <span class="brand-mark">A</span><span>Aegis <strong>Vault</strong></span>
+  </a>
+  <span class="secure-label"><span class="status-dot"></span> PRIVATE WORKSPACE</span>
+</header>
+<main class="account-layout">
+  <section class="account-intro">
+    <p class="eyebrow">A PRIVATE PLACE TO WORK</p>
+    <h1>Start with a safer workspace.</h1>
+    <p class="muted">New accounts can submit prompts through the outbound privacy filter. An administrator can update access later if needed.</p>
+    <div class="signup-access"><span aria-hidden="true">✓</span><div><strong>Prompt access enabled</strong><small>Your new intern account can submit prompts right away. Auditor accounts remain read-only.</small></div></div>
+  </section>
+  <section class="account-card" aria-labelledby="signup-heading">
+    <p class="eyebrow">CREATE YOUR ACCOUNT</p>
+    <h2 id="signup-heading">Join Aegis Vault</h2>
+    <p class="muted">Choose a username and a strong password.</p>
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="account-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="display-name">Display name <span class="field-optional">(optional)</span></label>
+      <input id="display-name" name="display_name" maxlength="80" autocomplete="name" value="{{ values.display_name }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_.-]{2,39}" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ values.username }}" required>
+      <label for="signup-password">Password</label>
+      <div class="password-control">
+        <input id="signup-password" name="password" type="password" minlength="12" autocomplete="new-password" required>
+        <button type="button" class="password-toggle" data-toggle-password="#signup-password" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
+      <label for="confirm-password">Confirm password</label>
+      <input id="confirm-password" name="confirm_password" type="password" minlength="12" autocomplete="new-password" required>
+      <button class="button button-primary button-full">Create account <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="signup-prompt">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+  </section>
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Private by design</span></footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

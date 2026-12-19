@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to your Aegis Vault workspace">
+  <title>Sign in · Aegis Vault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+<header class="topbar login-topbar">
+  <a class="brand" href="/" aria-label="Aegis Vault">
+    <span class="brand-mark">A</span>
+    <span>Aegis <strong>Vault</strong></span>
+  </a>
+  <span class="secure-label"><span class="status-dot"></span> PRIVATE WORKSPACE</span>
+</header>
+<main class="login-layout">
+  <section class="login-intro" aria-label="Aegis Vault security overview">
+    <div>
+      <p class="eyebrow">A PRIVATE PLACE TO WORK</p>
+      <h1>Do your best work.<br><span>Keep your data yours.</span></h1>
+      <p class="intro-copy">Aegis checks prompts and masks common sensitive details before they are sent for a response.</p>
+      <div class="login-feature-list">
+        <div class="login-feature">
+          <span class="login-feature-icon" aria-hidden="true">01</span>
+          <div><strong>Screen before sending</strong><span>Prompts are checked for risky instructions.</span></div>
+        </div>
+        <div class="login-feature">
+          <span class="login-feature-icon" aria-hidden="true">02</span>
+          <div><strong>Keep sensitive details private</strong><span>Common secrets are masked before processing.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="login-intro-footer">
+      <span class="intro-status-dot"></span>
+      <span>Thoughtful safeguards, built into your workflow.</span>
+    </div>
+  </section>
+  <section class="login-card" aria-labelledby="login-heading">
+    <div class="login-card-mark" aria-hidden="true">A</div>
+    <p class="eyebrow">ACCOUNT ACCESS</p>
+    <h2 id="login-heading">Welcome back</h2>
+    <p class="muted">Sign in to open your secure workspace.</p>
+    <form method="post" class="login-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="password">Password</label>
+      <div class="password-control">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="button" class="password-toggle" data-toggle-password="#password" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
+      <button class="button button-primary button-full">Sign in <span aria-hidden="true">→</span></button>
+      {% if error %}<p class="bad login-error" role="alert">{{ error }}</p>{% endif %}
+    </form>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+    <p class="signup-prompt">New to Aegis Vault? <a href="{{ url_for('signup') }}">Create an account</a></p>
+    <p class="login-footnote"><span class="status-dot"></span> Your session is protected with secure cookies.</p>
+  </section>
+</main>
+<footer class="site-footer"><span>Aegis Vault</span><span>Private by design</span></footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

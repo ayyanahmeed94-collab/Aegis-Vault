@@ -1,0 +1,7 @@
+flask
+flask-sqlalchemy
+cryptography
+google-genai
+python-dotenv
+pytest
+waitress>=3.0,<4
